@@ -43,7 +43,13 @@ import { format, parseISO } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { ComplaintCategoryIcon } from './complaint-category-icon';
 
-function ComplaintTable({ complaints }: { complaints: Complaint[] }) {
+function ComplaintTable({
+  complaints,
+  onStatusChange,
+}: {
+  complaints: Complaint[];
+  onStatusChange: (complaintId: string, status: Complaint['status']) => void;
+}) {
   return (
     <Card>
       <CardHeader>
@@ -119,8 +125,18 @@ function ComplaintTable({ complaints }: { complaints: Complaint[] }) {
                       <DropdownMenuItem>Assign</DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuLabel>Change Status</DropdownMenuLabel>
-                      <DropdownMenuItem>Mark as In Progress</DropdownMenuItem>
-                      <DropdownMenuItem>Mark as Resolved</DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() =>
+                          onStatusChange(complaint.id, 'In Progress')
+                        }
+                      >
+                        Mark as In Progress
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => onStatusChange(complaint.id, 'Resolved')}
+                      >
+                        Mark as Resolved
+                      </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>
@@ -131,7 +147,7 @@ function ComplaintTable({ complaints }: { complaints: Complaint[] }) {
       </CardContent>
       <CardFooter>
         <div className="text-xs text-muted-foreground">
-          Showing <strong>1-{complaints.length > 5 ? 5 : complaints.length}</strong> of{' '}
+          Showing <strong>1-{complaints.length}</strong> of{' '}
           <strong>{complaints.length}</strong> complaints
         </div>
       </CardFooter>
@@ -143,11 +159,24 @@ export function ComplaintList() {
   const [complaints, setComplaints] =
     React.useState<Complaint[]>(mockComplaints);
 
+  const handleStatusChange = (
+    complaintId: string,
+    newStatus: Complaint['status']
+  ) => {
+    setComplaints((prevComplaints) =>
+      prevComplaints.map((complaint) =>
+        complaint.id === complaintId
+          ? { ...complaint, status: newStatus }
+          : complaint
+      )
+    );
+  };
+
   const filteredComplaints = (status: Complaint['status'] | 'all') => {
     if (status === 'all') return complaints;
     return complaints.filter((c) => c.status === status);
   };
-  
+
   return (
     <Tabs defaultValue="all">
       <div className="flex items-center">
@@ -185,16 +214,28 @@ export function ComplaintList() {
         </div>
       </div>
       <TabsContent value="all">
-        <ComplaintTable complaints={filteredComplaints('all')} />
+        <ComplaintTable
+          complaints={filteredComplaints('all')}
+          onStatusChange={handleStatusChange}
+        />
       </TabsContent>
       <TabsContent value="pending">
-        <ComplaintTable complaints={filteredComplaints('Pending')} />
+        <ComplaintTable
+          complaints={filteredComplaints('Pending')}
+          onStatusChange={handleStatusChange}
+        />
       </TabsContent>
       <TabsContent value="in-progress">
-        <ComplaintTable complaints={filteredComplaints('In Progress')} />
+        <ComplaintTable
+          complaints={filteredComplaints('In Progress')}
+          onStatusChange={handleStatusChange}
+        />
       </TabsContent>
       <TabsContent value="resolved">
-        <ComplaintTable complaints={filteredComplaints('Resolved')} />
+        <ComplaintTable
+          complaints={filteredComplaints('Resolved')}
+          onStatusChange={handleStatusChange}
+        />
       </TabsContent>
     </Tabs>
   );
