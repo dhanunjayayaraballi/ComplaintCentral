@@ -20,6 +20,7 @@ export const mockComplaints: Complaint[] = [
     category: 'Academics',
     status: 'In Progress',
     student: { name: 'Bob Williams', avatarUrl: 'https://placehold.co/32x32.png' },
+    assignee: { name: 'Prof. Smith', avatarUrl: 'https://placehold.co/32x32.png' },
     createdAt: '2024-07-27T14:30:00Z',
     attachments: [{ name: 'midterm_scan.pdf', url: '#' }],
     response: 'Thank you for bringing this to our attention. Professor Smith is currently reviewing your exam and will provide an update within 48 hours.'
@@ -32,6 +33,7 @@ export const mockComplaints: Complaint[] = [
     category: 'Transport',
     status: 'Resolved',
     student: { name: 'Charlie Brown', avatarUrl: 'https://placehold.co/32x32.png' },
+    assignee: { name: 'Transport Dept.', avatarUrl: 'https://placehold.co/32x32.png' },
     createdAt: '2024-07-25T09:00:00Z',
     attachments: [],
     response: 'We have spoken with the transport provider and have implemented a new tracking system to ensure punctuality. The issue should now be resolved.'
@@ -43,6 +45,7 @@ export const mockComplaints: Complaint[] = [
     category: 'Hostel',
     status: 'In Progress',
     student: { name: 'Diana Prince', avatarUrl: 'https://placehold.co/32x32.png' },
+    assignee: { name: 'IT Support', avatarUrl: 'https://placehold.co/32x32.png' },
     createdAt: '2024-07-28T11:00:00Z',
     attachments: [],
   },
@@ -56,4 +59,11 @@ export const mockComplaints: Complaint[] = [
     createdAt: '2024-07-28T12:00:00Z',
     attachments: [{name: 'book_suggestions.docx', url: '#'}],
   },
+];
+
+export const mockStaff = [
+    { id: 'staff-1', name: 'Admin Staff 1', avatarUrl: 'https://placehold.co/32x32.png' },
+    { id: 'staff-2', name: 'Prof. Smith', avatarUrl: 'https://placehold.co/32x32.png' },
+    { id: 'staff-3', name: 'IT Support', avatarUrl: 'https://placehold.co/32x32.png' },
+    { id: 'staff-4', name: 'Transport Dept.', avatarUrl: 'https://placehold.co/32x32.png' },
 ];

@@ -9,6 +9,10 @@ export type Complaint = {
     name: string;
     avatarUrl: string;
   };
+  assignee?: {
+    name: string;
+    avatarUrl: string;
+  };
   createdAt: string;
   attachments: {
     name: string;
