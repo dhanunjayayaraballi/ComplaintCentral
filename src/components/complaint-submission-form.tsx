@@ -27,16 +27,23 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { useToast } from '@/hooks/use-toast';
 import { categorizeComplaint } from '@/ai/flows/categorize-complaint';
 import { Badge } from './ui/badge';
+import { useComplaints } from '@/hooks/use-complaints';
+import type { Complaint } from '@/lib/types';
+import { useRouter } from 'next/navigation';
 
 const formSchema = z.object({
   title: z.string().min(10, 'Title must be at least 10 characters long.'),
   description: z.string().min(50, 'Description must be at least 50 characters long.'),
-  category: z.enum(['Academics', 'Hostel', 'Transport', 'Other']),
+  category: z.enum(['Academics', 'Hostel', 'Transport', 'Other'], {
+      required_error: "You need to select a complaint category.",
+  }),
   attachment: z.any().optional(),
 });
 
 export function ComplaintSubmissionForm() {
   const { toast } = useToast();
+  const { addComplaint } = useComplaints();
+  const router = useRouter();
   const [isSuggesting, setIsSuggesting] = React.useState(false);
   const [suggestedCategories, setSuggestedCategories] = React.useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -53,9 +60,20 @@ export function ComplaintSubmissionForm() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
-    console.log(values);
     // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    
+    const newComplaint: Complaint = {
+      id: `COMP-${String(Date.now()).slice(-4)}`,
+      ...values,
+      status: 'Pending',
+      createdAt: new Date().toISOString(),
+      student: { name: 'Current User', avatarUrl: 'https://placehold.co/32x32.png'},
+      attachments: [], // file handling not implemented
+    };
+    
+    addComplaint(newComplaint);
+
     toast({
       title: 'Complaint Submitted!',
       description: 'Your complaint has been received and is being reviewed.',
@@ -64,6 +82,8 @@ export function ComplaintSubmissionForm() {
     form.reset();
     setSuggestedCategories([]);
     setIsSubmitting(false);
+
+    router.push('/complaints');
   }
 
   const handleSuggestCategory = async () => {

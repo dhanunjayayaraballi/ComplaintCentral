@@ -37,7 +37,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { mockComplaints, mockStaff } from '@/lib/mock-data';
+import { useComplaints } from '@/hooks/use-complaints';
 import type { Complaint } from '@/lib/types';
 import { ComplaintStatusBadge } from './complaint-status-badge';
 import { format, parseISO } from 'date-fns';
@@ -115,7 +115,7 @@ function ComplaintTable({
                       />
                     </TableCell>
                     <TableCell className="font-medium">
-                      <div className="truncate w-40 md:w-full">
+                      <div className="truncate w-40 md:w-auto">
                         {complaint.title}
                       </div>
                       <div className="text-xs text-muted-foreground">
@@ -242,8 +242,7 @@ function ComplaintTable({
 }
 
 export function ComplaintList() {
-  const [complaints, setComplaints] =
-    React.useState<Complaint[]>(mockComplaints);
+  const { complaints, updateComplaint } = useComplaints();
   const [activeTab, setActiveTab] = React.useState<string>('all');
   const [filterType, setFilterType] = React.useState<FilterType>(null);
   const [filterValue, setFilterValue] = React.useState<string>('');
@@ -252,24 +251,14 @@ export function ComplaintList() {
     complaintId: string,
     newStatus: Complaint['status']
   ) => {
-    setComplaints((prevComplaints) =>
-      prevComplaints.map((complaint) =>
-        complaint.id === complaintId
-          ? { ...complaint, status: newStatus }
-          : complaint
-      )
-    );
+    updateComplaint(complaintId, { status: newStatus });
   };
 
   const handleAssign = (
     complaintId: string,
     assignee: Complaint['assignee']
   ) => {
-    setComplaints((prevComplaints) =>
-      prevComplaints.map((complaint) =>
-        complaint.id === complaintId ? { ...complaint, assignee } : complaint
-      )
-    );
+     updateComplaint(complaintId, { assignee: assignee });
   };
 
   const handleFilterTypeChange = (type: FilterType) => {
@@ -352,8 +341,9 @@ export function ComplaintList() {
     link.click();
     document.body.removeChild(link);
   };
+  
+  const allCategories = Array.from(new Set(complaints.map(c => c.category)));
 
-  const categories = Array.from(new Set(mockComplaints.map(c => c.category)));
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -372,7 +362,7 @@ export function ComplaintList() {
                   <SelectValue placeholder="Select Category" />
                 </SelectTrigger>
                 <SelectContent>
-                  {categories.map((cat) => (
+                  {allCategories.map((cat) => (
                     <SelectItem key={cat} value={cat}>
                       {cat}
                     </SelectItem>
@@ -436,13 +426,34 @@ export function ComplaintList() {
           </Button>
         </div>
       </div>
-      <TabsContent value={activeTab} className="mt-4">
-        <ComplaintTable
-          complaints={filteredComplaints}
-          onStatusChange={handleStatusChange}
-          onAssign={handleAssign}
-        />
-      </TabsContent>
+        <TabsContent value="all" className="mt-4">
+             <ComplaintTable
+                complaints={filteredComplaints}
+                onStatusChange={handleStatusChange}
+                onAssign={handleAssign}
+            />
+        </TabsContent>
+        <TabsContent value="pending" className="mt-4">
+             <ComplaintTable
+                complaints={filteredComplaints}
+                onStatusChange={handleStatusChange}
+                onAssign={handleAssign}
+            />
+        </TabsContent>
+        <TabsContent value="in-progress" className="mt-4">
+             <ComplaintTable
+                complaints={filteredComplaints}
+                onStatusChange={handleStatusChange}
+                onAssign={handleAssign}
+            />
+        </TabsContent>
+        <TabsContent value="resolved" className="mt-4">
+             <ComplaintTable
+                complaints={filteredComplaints}
+                onStatusChange={handleStatusChange}
+                onAssign={handleAssign}
+            />
+        </TabsContent>
     </Tabs>
   );
 }
