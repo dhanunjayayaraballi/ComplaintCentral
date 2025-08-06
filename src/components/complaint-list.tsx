@@ -5,9 +5,8 @@ import {
   File,
   ListFilter,
   MoreHorizontal,
-  PlusCircle,
   Search,
-  User,
+  X,
 } from 'lucide-react';
 import Link from 'next/link';
 import {
@@ -38,13 +37,22 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { mockComplaints } from '@/lib/mock-data';
+import { mockComplaints, mockStaff } from '@/lib/mock-data';
 import type { Complaint } from '@/lib/types';
 import { ComplaintStatusBadge } from './complaint-status-badge';
 import { format, parseISO } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { ComplaintCategoryIcon } from './complaint-category-icon';
 import { AssignComplaintDialog } from './assign-complaint-dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from './ui/select';
+
+type FilterType = 'category' | 'student' | null;
 
 function ComplaintTable({
   complaints,
@@ -56,7 +64,8 @@ function ComplaintTable({
   onAssign: (complaintId: string, assignee: Complaint['assignee']) => void;
 }) {
   const [assignDialogOpen, setAssignDialogOpen] = React.useState(false);
-  const [selectedComplaint, setSelectedComplaint] = React.useState<Complaint | null>(null);
+  const [selectedComplaint, setSelectedComplaint] =
+    React.useState<Complaint | null>(null);
 
   const handleAssignClick = (complaint: Complaint) => {
     setSelectedComplaint(complaint);
@@ -96,95 +105,120 @@ function ComplaintTable({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {complaints.map((complaint) => (
-                <TableRow key={complaint.id}>
-                  <TableCell className="hidden sm:table-cell">
-                    <ComplaintCategoryIcon
-                      category={complaint.category}
-                      className="h-6 w-6 text-muted-foreground"
-                    />
-                  </TableCell>
-                  <TableCell className="font-medium">
-                    <div className="truncate w-40 md:w-full">
-                      {complaint.title}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {complaint.id}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <ComplaintStatusBadge status={complaint.status} />
-                  </TableCell>
-                  <TableCell>
-                    {complaint.assignee ? (
+              {complaints.length > 0 ? (
+                complaints.map((complaint) => (
+                  <TableRow key={complaint.id}>
+                    <TableCell className="hidden sm:table-cell">
+                      <ComplaintCategoryIcon
+                        category={complaint.category}
+                        className="h-6 w-6 text-muted-foreground"
+                      />
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      <div className="truncate w-40 md:w-full">
+                        {complaint.title}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {complaint.id}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <ComplaintStatusBadge status={complaint.status} />
+                    </TableCell>
+                    <TableCell>
+                      {complaint.assignee ? (
+                        <div className="flex items-center gap-2">
+                          <Avatar className="h-6 w-6">
+                            <AvatarImage
+                              src={complaint.assignee.avatarUrl}
+                              alt={complaint.assignee.name}
+                            />
+                            <AvatarFallback>
+                              {complaint.assignee.name.charAt(0)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="text-xs">
+                            {complaint.assignee.name}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">
+                          Unassigned
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">
                       <div className="flex items-center gap-2">
                         <Avatar className="h-6 w-6">
                           <AvatarImage
-                            src={complaint.assignee.avatarUrl}
-                            alt={complaint.assignee.name}
+                            src={complaint.student.avatarUrl}
+                            alt={complaint.student.name}
                           />
                           <AvatarFallback>
-                            {complaint.assignee.name.charAt(0)}
+                            {complaint.student.name.charAt(0)}
                           </AvatarFallback>
                         </Avatar>
-                        <span className="text-xs">{complaint.assignee.name}</span>
+                        <span>{complaint.student.name}</span>
                       </div>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">Unassigned</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    <div className="flex items-center gap-2">
-                      <Avatar className="h-6 w-6">
-                        <AvatarImage
-                          src={complaint.student.avatarUrl}
-                          alt={complaint.student.name}
-                        />
-                        <AvatarFallback>
-                          {complaint.student.name.charAt(0)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span>{complaint.student.name}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    {format(parseISO(complaint.createdAt), 'MMM d, yyyy')}
-                  </TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button aria-haspopup="true" size="icon" variant="ghost">
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Toggle menu</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem asChild>
-                           <Link href={`/complaints/${complaint.id}`}>View Details</Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleAssignClick(complaint)}>
-                          Assign
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuLabel>Change Status</DropdownMenuLabel>
-                        <DropdownMenuItem
-                          onClick={() =>
-                            onStatusChange(complaint.id, 'In Progress')
-                          }
-                        >
-                          Mark as In Progress
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => onStatusChange(complaint.id, 'Resolved')}
-                        >
-                          Mark as Resolved
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      {format(parseISO(complaint.createdAt), 'MMM d, yyyy')}
+                    </TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            aria-haspopup="true"
+                            size="icon"
+                            variant="ghost"
+                          >
+                            <MoreHorizontal className="h-4 w-4" />
+                            <span className="sr-only">Toggle menu</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuItem asChild>
+                            <Link href={`/complaints/${complaint.id}`}>
+                              View Details
+                            </Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => handleAssignClick(complaint)}
+                          >
+                            Assign
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuLabel>Change Status</DropdownMenuLabel>
+                          <DropdownMenuItem
+                            onClick={() =>
+                              onStatusChange(complaint.id, 'In Progress')
+                            }
+                          >
+                            Mark as In Progress
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() =>
+                              onStatusChange(complaint.id, 'Resolved')
+                            }
+                          >
+                            Mark as Resolved
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={7}
+                    className="h-24 text-center text-muted-foreground"
+                  >
+                    No complaints found.
                   </TableCell>
                 </TableRow>
-              ))}
+              )}
             </TableBody>
           </Table>
         </CardContent>
@@ -196,12 +230,12 @@ function ComplaintTable({
         </CardFooter>
       </Card>
       {selectedComplaint && (
-          <AssignComplaintDialog
-            open={assignDialogOpen}
-            onOpenChange={setAssignDialogOpen}
-            complaint={selectedComplaint}
-            onAssign={handleAssign}
-          />
+        <AssignComplaintDialog
+          open={assignDialogOpen}
+          onOpenChange={setAssignDialogOpen}
+          complaint={selectedComplaint}
+          onAssign={handleAssign}
+        />
       )}
     </>
   );
@@ -210,6 +244,9 @@ function ComplaintTable({
 export function ComplaintList() {
   const [complaints, setComplaints] =
     React.useState<Complaint[]>(mockComplaints);
+  const [activeTab, setActiveTab] = React.useState<string>('all');
+  const [filterType, setFilterType] = React.useState<FilterType>(null);
+  const [filterValue, setFilterValue] = React.useState<string>('');
 
   const handleStatusChange = (
     complaintId: string,
@@ -223,8 +260,11 @@ export function ComplaintList() {
       )
     );
   };
-  
-  const handleAssign = (complaintId: string, assignee: Complaint['assignee']) => {
+
+  const handleAssign = (
+    complaintId: string,
+    assignee: Complaint['assignee']
+  ) => {
     setComplaints((prevComplaints) =>
       prevComplaints.map((complaint) =>
         complaint.id === complaintId ? { ...complaint, assignee } : complaint
@@ -232,14 +272,92 @@ export function ComplaintList() {
     );
   };
 
-  const filteredComplaints = (status: Complaint['status'] | 'all') => {
-    if (status === 'all') return complaints;
-    return complaints.filter((c) => c.status === status);
+  const handleFilterTypeChange = (type: FilterType) => {
+    if (filterType === type) {
+      setFilterType(null);
+      setFilterValue('');
+    } else {
+      setFilterType(type);
+      setFilterValue('');
+    }
   };
 
+  const clearFilter = () => {
+    setFilterType(null);
+    setFilterValue('');
+  };
+
+  const filteredComplaints = React.useMemo(() => {
+    let filtered = [...complaints];
+
+    // Filter by status tab
+    if (activeTab !== 'all') {
+      const statusMap = {
+        pending: 'Pending',
+        'in-progress': 'In Progress',
+        resolved: 'Resolved',
+      };
+      filtered = filtered.filter(
+        (c) => c.status === statusMap[activeTab as keyof typeof statusMap]
+      );
+    }
+
+    // Filter by type and value
+    if (filterType && filterValue) {
+      if (filterType === 'category') {
+        filtered = filtered.filter((c) => c.category === filterValue);
+      } else if (filterType === 'student') {
+        filtered = filtered.filter((c) =>
+          c.student.name.toLowerCase().includes(filterValue.toLowerCase())
+        );
+      }
+    }
+
+    return filtered;
+  }, [complaints, activeTab, filterType, filterValue]);
+
+  const exportToCsv = () => {
+    const headers = [
+      'ID',
+      'Title',
+      'Description',
+      'Category',
+      'Status',
+      'Student',
+      'Assignee',
+      'Created At',
+      'Response',
+    ];
+    const rows = filteredComplaints.map((c) => [
+      c.id,
+      `"${c.title.replace(/"/g, '""')}"`,
+      `"${c.description.replace(/"/g, '""')}"`,
+      c.category,
+      c.status,
+      c.student.name,
+      c.assignee?.name || 'N/A',
+      format(parseISO(c.createdAt), 'yyyy-MM-dd HH:mm:ss'),
+      `"${(c.response || 'N/A').replace(/"/g, '""')}"`,
+    ]);
+
+    const csvContent =
+      'data:text/csv;charset=utf-8,' +
+      [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', 'complaints.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const categories = Array.from(new Set(mockComplaints.map(c => c.category)));
+
   return (
-    <Tabs defaultValue="all">
-      <div className="flex items-center">
+    <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <div className="flex items-center gap-4">
         <TabsList>
           <TabsTrigger value="all">All</TabsTrigger>
           <TabsTrigger value="pending">Pending</TabsTrigger>
@@ -247,6 +365,38 @@ export function ComplaintList() {
           <TabsTrigger value="resolved">Resolved</TabsTrigger>
         </TabsList>
         <div className="ml-auto flex items-center gap-2">
+          {filterType === 'category' && (
+            <div className="relative">
+              <Select onValueChange={setFilterValue} value={filterValue}>
+                <SelectTrigger className="h-8 w-[150px]">
+                  <SelectValue placeholder="Select Category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          {filterType === 'student' && (
+            <div className="relative">
+              <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Student name..."
+                value={filterValue}
+                onChange={(e) => setFilterValue(e.target.value)}
+                className="h-8 w-[150px] pl-8"
+              />
+            </div>
+          )}
+           {filterType && (
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={clearFilter}>
+              <X className="h-4 w-4" />
+            </Button>
+           )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="h-8 gap-1">
@@ -259,13 +409,26 @@ export function ComplaintList() {
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Filter by</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuCheckboxItem checked>
+              <DropdownMenuCheckboxItem
+                checked={filterType === 'category'}
+                onSelect={() => handleFilterTypeChange('category')}
+              >
                 Category
               </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem>Student</DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                checked={filterType === 'student'}
+                onSelect={() => handleFilterTypeChange('student')}
+              >
+                Student
+              </DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button size="sm" variant="outline" className="h-8 gap-1">
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 gap-1"
+            onClick={exportToCsv}
+          >
             <File className="h-3.5 w-3.5" />
             <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
               Export
@@ -273,30 +436,9 @@ export function ComplaintList() {
           </Button>
         </div>
       </div>
-      <TabsContent value="all">
+      <TabsContent value={activeTab} className="mt-4">
         <ComplaintTable
-          complaints={filteredComplaints('all')}
-          onStatusChange={handleStatusChange}
-          onAssign={handleAssign}
-        />
-      </TabsContent>
-      <TabsContent value="pending">
-        <ComplaintTable
-          complaints={filteredComplaints('Pending')}
-          onStatusChange={handleStatusChange}
-          onAssign={handleAssign}
-        />
-      </TabsContent>
-      <TabsContent value="in-progress">
-        <ComplaintTable
-          complaints={filteredComplaints('In Progress')}
-          onStatusChange={handleStatusChange}
-          onAssign={handleAssign}
-        />
-      </TabsContent>
-      <TabsContent value="resolved">
-        <ComplaintTable
-          complaints={filteredComplaints('Resolved')}
+          complaints={filteredComplaints}
           onStatusChange={handleStatusChange}
           onAssign={handleAssign}
         />
